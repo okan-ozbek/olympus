@@ -1,5 +1,5 @@
 import type { PropsWithChildren, ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { TextStyle } from 'react-native';
 
 export const color = {
@@ -48,6 +48,35 @@ export function Button({ label, press, disabled, kind = 'primary' }: {
   );
 }
 
+export type Dialog = {
+  title: string;
+  message: string;
+  actions: { label: string; press: () => void; danger?: boolean }[];
+  cancel?: string;
+};
+
+export function ActionDialog({ dialog, close }: { dialog: Dialog; close: () => void }) {
+  return (
+    <Modal transparent animationType="fade" onRequestClose={close}>
+      <View style={styles.dialogBackdrop}>
+        <View accessibilityViewIsModal style={styles.dialog}>
+          <Card>
+            <Title small>{dialog.title}</Title>
+            <Copy>{dialog.message}</Copy>
+            {dialog.actions.map(({ label, press, danger }) => (
+              <Button key={label} label={label} kind={danger ? 'danger' : 'primary'} press={() => {
+                close();
+                press();
+              }} />
+            ))}
+            <Button label={dialog.cancel ?? 'Cancel'} kind="quiet" press={close} />
+          </Card>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 export function InteractiveCard({ children, press, label, disabled, featured }: {
   children: ReactNode;
   press: () => void;
@@ -81,6 +110,8 @@ export const styles = StyleSheet.create({
   danger: { color: color.negative },
   dim: { opacity: 0.6 },
   input: { color: color.text, backgroundColor: color.background, borderWidth: 1, borderColor: color.border, borderRadius: 9, paddingHorizontal: 12, paddingVertical: 10, minHeight: 48, fontSize: 17 },
+  dialogBackdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 22, backgroundColor: '#0009' },
+  dialog: { width: '100%', maxWidth: 420 },
 });
 
 export function displayDate(localDate: string): string {

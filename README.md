@@ -6,6 +6,12 @@ See the [product roadmap](ROADMAP.md) for milestones, the implementation checkli
 
 ## Run the prototype
 
+### Windows browser preview
+
+With Node.js 24 installed, run `npm ci` and then `npm run web`. Open [the local preview](http://localhost:8081) if the browser stays closed. You can try the same workout screens with sample history. The browser keeps changes in memory while the tab is open and resets them on reload.
+
+### Android and iOS development builds
+
 Install Node.js 24 and run `npm ci`. Build and open the app with `npm run android` from a machine with Android Studio and an emulator or device configured. On a Mac with Xcode, use `npm run ios`. Once the development app is installed, use `npm start` for subsequent runs. The prototype uses an Expo development build with SQLCipher enabled and stores its database key in platform secure storage. SQLCipher requires this development build. [Expo development builds](https://docs.expo.dev/develop/development-builds/introduction/) · [Expo SQLite encryption](https://docs.expo.dev/versions/latest/sdk/sqlite/#sqlcipher)
 
 ## Try the first pass

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Alert, Modal, Pressable, TextInput, View } from 'react-native';
+import { Modal, Pressable, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button, Card, color, Copy, displayDate, Page, styles, Title } from './ui';
+import { ActionDialog, Button, Card, color, Copy, displayDate, Page, styles, Title } from './ui';
+import type { Dialog } from './ui';
 import { loggedCount, noteExpiry, parseSet, previousSet, setOrdinal, substitute, updateSlot, visibleNotes, writeNote } from './workouts';
 import type { Exercise, Ledger, LoggedSet, NoteKind, Session, SessionSlot, Unit, WorkoutSet } from './workouts';
 
@@ -128,6 +129,7 @@ export function ActiveWorkout({ ledger, session, now, busy, commit, finish, back
   const slot = session.slots[session.slotIndex];
   const [selected, setSelected] = useState<string | null>();
   const [editingNote, setEditingNote] = useState<{ kind: NoteKind; expiresAt?: string }>();
+  const [dialog, setDialog] = useState<Dialog>();
   const activeSet = selected === undefined ? slot.sets.find((set) => set.status === 'pending')?.id : selected;
   const notes = visibleNotes(ledger, session, slot.id, now);
   const openNote = editingNote?.expiresAt && Date.parse(editingNote.expiresAt) <= now.getTime() ? undefined : editingNote;
@@ -148,12 +150,13 @@ export function ActiveWorkout({ ledger, session, now, busy, commit, finish, back
 
   function chooseExercise() {
     const choices: readonly Exercise[] = alternate ? [slot.planned, ...slot.substitutions] : slot.substitutions;
-    Alert.alert('Substitute exercise', 'Choose what you will perform in this session.', [
-      ...choices.filter((exercise) => exercise.id !== slot.actual.id).map((exercise) => ({
-        text: exercise.name, onPress: () => void changeSlot((current) => substitute(current, exercise)),
+    setDialog({
+      title: 'Substitute exercise',
+      message: 'Choose what you will perform in this session.',
+      actions: choices.filter((exercise) => exercise.id !== slot.actual.id).map((exercise) => ({
+        label: exercise.name, press: () => void changeSlot((current) => substitute(current, exercise)),
       })),
-      { text: 'Cancel', style: 'cancel' },
-    ]);
+    });
   }
 
   function moveExercise(index: number) {
@@ -215,6 +218,7 @@ export function ActiveWorkout({ ledger, session, now, busy, commit, finish, back
       </View>
       {openNote && <NoteEditor key={openNote.kind} kind={openNote.kind} ledger={ledger} session={session}
         slot={slot} now={now} busy={busy} commit={commit} close={() => setEditingNote(undefined)} />}
+      {dialog && <ActionDialog dialog={dialog} close={() => setDialog(undefined)} />}
     </Page>
   );
 }

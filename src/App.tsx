@@ -1,13 +1,14 @@
 import { randomUUID } from 'expo-crypto';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, AppState, BackHandler, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { AppState, BackHandler, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ActiveWorkout } from './ActiveWorkout';
 import { workouts } from './catalog';
 import { History, Profile, Summary, WorkoutList } from './Overview';
 import { readLedger, saveLedger } from './storage';
-import { Button, color, Copy, Page, Title } from './ui';
+import { ActionDialog, Button, color, Copy, Page, Title } from './ui';
+import type { Dialog } from './ui';
 import { finishSession, startSession } from './workouts';
 import type { Ledger, Workout } from './workouts';
 
@@ -21,6 +22,7 @@ function Tracker() {
   const [loadError, setLoadError] = useState<string>();
   const [writeError, setWriteError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [dialog, setDialog] = useState<Dialog>();
   const committing = useRef(false);
   const [now, setNow] = useState(() => new Date());
 
@@ -104,10 +106,12 @@ function Tracker() {
   }
 
   function discard() {
-    Alert.alert('Discard this workout?', 'The sets logged in this workout will be removed.', [
-      { text: 'Keep workout', style: 'cancel' },
-      { text: 'Discard workout', style: 'destructive', onPress: () => void commit({ ...current, active: null }) },
-    ]);
+    setDialog({
+      title: 'Discard this workout?',
+      message: 'The sets logged in this workout will be removed.',
+      actions: [{ label: 'Discard workout', danger: true, press: () => void commit({ ...current, active: null }) }],
+      cancel: 'Keep workout',
+    });
   }
 
   function finish() {
@@ -118,10 +122,12 @@ function Tracker() {
       if (next !== current && await commit(next)) setScreen({ kind: 'summary', id: active.id, fresh: true });
     };
     if (active.slots.some((slot) => slot.sets.some((set) => set.status === 'pending'))) {
-      Alert.alert('Finish workout?', 'There are still unlogged sets in this workout.', [
-        { text: 'Keep logging', style: 'cancel' },
-        { text: 'Finish workout', onPress: () => void save() },
-      ]);
+      setDialog({
+        title: 'Finish workout?',
+        message: 'There are still unlogged sets in this workout.',
+        actions: [{ label: 'Finish workout', press: () => void save() }],
+        cancel: 'Keep logging',
+      });
     } else {
       void save();
     }
@@ -134,6 +140,7 @@ function Tracker() {
       <View style={appStyles.header}>
         <View style={appStyles.mark} accessible={false} />
         <Text style={appStyles.brand}>OLYMPUS</Text>
+        {Platform.OS === 'web' && <Copy>Browser preview · Reload resets changes</Copy>}
       </View>
       {writeError && <View style={appStyles.error}><Copy tone="negative">Changes couldn’t be saved. Try the action again.</Copy></View>}
       {screen.kind === 'active' && ledger.active && <ActiveWorkout key={`${ledger.active.id}-${ledger.active.slotIndex}`}
@@ -152,6 +159,7 @@ function Tracker() {
           </Pressable>)}
         </View>
       </>}
+      {dialog && <ActionDialog dialog={dialog} close={() => setDialog(undefined)} />}
     </>
   );
 }
@@ -171,11 +179,11 @@ export default function App() {
 
 const appStyles = StyleSheet.create({
   root: { flex: 1, backgroundColor: color.background },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 24, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: color.border },
+  header: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, paddingHorizontal: 24, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: color.border },
   mark: { width: 10, height: 10, backgroundColor: color.accent, transform: [{ rotate: '45deg' }] },
   brand: { color: color.accent, fontSize: 13, fontWeight: '800', letterSpacing: 2.8 },
   error: { paddingHorizontal: 20, paddingVertical: 8, backgroundColor: color.panel },
-  tabs: { flexDirection: 'row', gap: 4, padding: 8, borderTopWidth: 1, borderTopColor: color.border },
+  tabs: { flexDirection: 'row', gap: 4, padding: 8, borderTopWidth: 1, borderTopColor: color.border, width: '100%', maxWidth: 650, alignSelf: 'center' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48, borderRadius: 9, paddingVertical: 8 },
   selectedTab: { backgroundColor: color.raised },
   tabLabel: { textAlign: 'center', color: color.secondary, fontSize: 14, fontWeight: '600' },
